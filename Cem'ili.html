@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dijital Stilistim</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { margin-bottom: 20px; color: var(--primary); }
+        
+        /* Yükleme Alanı */
+        .upload-section {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        select, button, input {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            width: 90%;
+        }
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        button:hover { opacity: 0.9; }
+        
+        /* Galeri */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 30px;
+        }
+        .item-card {
+            background: var(--card);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .item-card img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+        }
+        .category-tag {
+            font-size: 10px;
+            background: #eee;
+            padding: 2px 5px;
+            text-align: center;
+        }
+
+        /* Kombin Alanı */
+        #outfit-display {
+            background: #fff;
+            padding: 20px;
+            border: 2px dashed var(--primary);
+            border-radius: 12px;
+            display: none; /* Başlangıçta gizli */
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 300px;
+        }
+        .outfit-piece img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        .delete-btn {
+            background-color: #ef4444;
+            font-size: 10px;
+            padding: 2px;
+            width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>👔 Dijital Stilistim</h1>
+
+    <div class="upload-section">
+        <h3>Yeni Parça Ekle</h3>
+        <select id="categorySelect">
+            <option value="ust">Üst Giyim (Tişört/Gömlek)</option>
+            <option value="alt">Alt Giyim (Pantolon/Etek)</option>
+            <option value="ayakkabi">Ayakkabı</option>
+        </select>
+        <input type="file" id="imageInput" accept="image/*">
+        <button onclick="addItem()">Dolaba Ekle</button>
+    </div>
+
+    <button onclick="createOutfit()" style="max-width: 500px; padding: 15px; font-size: 1.2rem; margin-bottom: 20px;">🎲 Bana Kombin Yap</button>
+    <button onclick="clearWardrobe()" style="background-color: #ef4444; max-width: 200px;">Tüm Dolabı Sil</button>
+
+    <div id="outfit-display">
+        <h3>✨ Günün Kombini</h3>
+        <div id="outfit-top" class="outfit-piece"></div>
+        <div id="outfit-bottom" class="outfit-piece"></div>
+        <div id="outfit-shoes" class="outfit-piece"></div>
+    </div>
+
+    <h3>Dolabım</h3>
+    <div class="gallery" id="wardrobeGallery">
+        </div>
+
+    <script>
+        // Sayfa yüklendiğinde eski verileri çek
+        document.addEventListener('DOMContentLoaded', loadItems);
+
+        function addItem() {
+            const fileInput = document.getElementById('imageInput');
+            const category = document.getElementById('categorySelect').value;
+            
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const imageData = e.target.result;
+                    
+                    const item = {
+                        id: Date.now(),
+                        category: category,
+                        image: imageData
+                    };
+
+                    saveToLocal(item);
+                    displayItem(item);
+                    fileInput.value = ''; // Inputu temizle
+                }
+                
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                alert("Lütfen bir fotoğraf seç!");
+            }
+        }
+
+        function saveToLocal(item) {
+            let items = JSON.parse(localStorage.getItem('wardrobe')) || [];
+            items.push(item);
+            localStorage.setItem('wardrobe', JSON.stringify(items));
+        }
+
+        function loadItems() {
+            let items = JSON.parse(localStorage.getItem('wardrobe')) || [];
+            items.forEach(item => displayItem(item));
+        }
+
+        function displayItem(item) {
+            const gallery = document.getElementById('wardrobeGallery');
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+                <img src="${item.image}" alt="Kıyafet">
+                <div class="category-tag">${item.category.toUpperCase()}</div>
+            `;
+            gallery.appendChild(div);
+        }
+
+        function createOutfit() {
+            let items = JSON.parse(localStorage.getItem('wardrobe')) || [];
+            
+            const tops = items.filter(i => i.category === 'ust');
+            const bottoms = items.filter(i => i.category === 'alt');
+            const shoes = items.filter(i => i.category === 'ayakkabi');
+
+            if (tops.length === 0 || bottoms.length === 0 || shoes.length === 0) {
+                alert("Kombin yapmak için her kategoriden (Üst, Alt, Ayakkabı) en az bir parça yüklemelisin!");
+                return;
+            }
+
+            // Rastgele Seçim
+            const randomTop = tops[Math.floor(Math.random() * tops.length)];
+            const randomBottom = bottoms[Math.floor(Math.random() * bottoms.length)];
+            const randomShoes = shoes[Math.floor(Math.random() * shoes.length)];
+
+            // Ekrana Bas
+            document.getElementById('outfit-display').style.display = 'flex';
+            document.getElementById('outfit-top').innerHTML = `<img src="${randomTop.image}">`;
+            document.getElementById('outfit-bottom').innerHTML = `<img src="${randomBottom.image}">`;
+            document.getElementById('outfit-shoes').innerHTML = `<img src="${randomShoes.image}">`;
+            
+            // Sayfayı kombine kaydır
+            document.getElementById('outfit-display').scrollIntoView({behavior: "smooth"});
+        }
+
+        function clearWardrobe() {
+            if(confirm('Tüm dolabını silmek istediğine emin misin?')) {
+                localStorage.removeItem('wardrobe');
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
